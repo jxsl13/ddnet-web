@@ -37,7 +37,7 @@ var donated = 0;
 var yearStr = "2027";
 var costOld = 1540 + /*2018:*/ 917 + /*2019:*/ 1327 + /*2020:*/ 1118 + /*2021:*/ 2612 + /*2022:*/ 3253 + /*2023:*/ 3308 + /*2024:*/ 4973 + /*2025:*/ 4803 + /*2026:*/ 3810;
 var donatedOld = 18187 + /*2025:*/ 4803 + /*2026:*/ 2857;
-var yearStrOld = "2013-26";
+var yearStrOld = "2013–2026";
 
 var num = 0
 var sumCost = 0;
@@ -201,6 +201,14 @@ function renderFunding(id, direct, target, shared) {
 
   var title = bar.closest("tr").cells[0];
   if (id === "total") title.querySelector("strong").textContent = "Total " + yearStr;
+  if (id === "old") {
+    title.querySelector("strong").textContent += " · " + yearStrOld;
+    var note = document.getElementById("past-funding-note");
+    note.hidden = done;
+    note.querySelector("span").textContent = totalPaid < sumCost
+      ? "Donations cover " + yearStr + " first."
+      : yearStr + " is fully funded.";
+  }
   var entry = data[id];
   var sponsor = isArray(entry) ? entry[2] : null;
   if (typeof entry === "string") sponsor = entry;
@@ -220,13 +228,18 @@ function renderFunding(id, direct, target, shared) {
   }
 
   var summary;
-  if (entry !== undefined) {
+  if (id === "old" && totalPaid >= sumCost) {
+    // Only show a reachable next step once donations flow to past costs.
+    var goal = Math.min(target, (Math.floor(amount / 10) + 1) * 10);
+    fundingMarker(bar, goal / target, true);
+    summary = euros(goal - amount) + (goal === target ? " to cover past costs" : " to reach " + euros(goal));
+  } else if (entry !== undefined) {
     summary = nextMilestone(bar, amount, target);
   } else {
     // Never round an open budget up to "100% funded".
     summary = (percent > 0 && percent < 1 ? "<1" : Math.min(99, Math.round(percent))) + "% funded";
   }
-  var detail = euros(target - amount) + (id === "old" ? " left from past years" : " to cover the year");
+  var detail = euros(target - amount) + (id === "old" ? " to cover past costs" : " to cover the year");
   fundingText(bar, summary, summary === detail ? null : detail);
 }
 
@@ -234,7 +247,7 @@ renderFunding("total", totalPaid, sumCost, 0);
 if (document.querySelector(".funding-table")) {
   renderFunding("infra", infraPaid, infraCost, 0);
   renderFunding("regions", regionsPaid, regionsCost, 0);
-  renderFunding("old", donatedOld, costOld, 0);
+  renderFunding("old", Math.min(donatedOld, costOld), costOld, 0);
 
   // Distribute general regional donations in proportion to each outstanding cost.
   var unpaid = regionsCost - sumRegionsDirect;

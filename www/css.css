@@ -753,8 +753,10 @@ body:not(#phpbb) .time {
   margin: 0.6em 0;
 }
 
-.funding-table td[colspan] {
-  margin: 0.8em 0;
+#past-funding-note td {
+  gap: 2px 0.4em;
+  margin: -4px 0 0.6em;
+  font-size: 0.94em;
 }
 
 .funding-table .progress-label {
