@@ -779,15 +779,22 @@ body:not(#phpbb) .time {
   float: left;
   margin: 0;
   border: 0;
-  background: color-mix(in srgb, var(--funding-bar) 65%, var(--funding-trough));
-}
-
-.funding-table .funding-shared {
-  opacity: 0.3;
+  --complete: color-mix(in srgb, var(--funding-done) 26%, var(--bg-block));
+  --partial: color-mix(in srgb, var(--funding-bar) 65%, var(--funding-trough));
+  background: linear-gradient(to right, var(--complete) var(--reached, 0%), var(--partial) 0);
+  mask-image: linear-gradient(to right, black var(--direct, 100%), rgb(0 0 0 / 30%) 0);
 }
 
 .funding-table .progressbar .funding-done {
-  background: color-mix(in srgb, var(--funding-done) 26%, var(--bg-block));
+  background: var(--complete);
+}
+
+.funding-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(black 16%, transparent 24% 76%, black 84%),
+    linear-gradient(to right, black calc(50% - var(--label-gap)), transparent 0 calc(50% + var(--label-gap)), black 0);
 }
 
 .funding-marker {
@@ -796,12 +803,19 @@ body:not(#phpbb) .time {
   width: 3px;
   transform: translateX(-50%);
   background: var(--bg-block);
-  pointer-events: none;
 }
 
 /* Completed costs can be only a few pixels apart in the overview. */
 :is(#funding-total, #funding-infra, #funding-regions) .funding-marker {
   width: 1px;
+}
+
+.funding-minor {
+  width: 1px;
+  inset-block: auto 0;
+  height: 6px;
+  background: currentColor;
+  opacity: 0.25;
 }
 
 .funding-next {
@@ -810,8 +824,18 @@ body:not(#phpbb) .time {
   box-shadow: 0 0 0 1px var(--bg-block);
 }
 
-.funding-center {
-  mask-image: linear-gradient(black 16%, transparent 24% 76%, black 84%);
+.funding-dense .funding-marker {
+  width: 1px;
+}
+
+.funding-dense .funding-next {
+  width: 2px;
+  box-shadow: none;
+}
+
+.funding-markers,
+.funding-status {
+  font: bold min(15px, 4.2vw) sans-serif;
 }
 
 .funding-status {
@@ -824,7 +848,6 @@ body:not(#phpbb) .time {
   background: transparent;
   border: 0;
   color: inherit;
-  font: bold min(15px, 4.2vw) sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: center;
   line-height: 1.15;

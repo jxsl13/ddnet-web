@@ -122,34 +122,49 @@ function fundingFill(bar, percent, done) {
   return fill;
 }
 
-function fundingMarker(bar, fraction, next) {
+function fundingMarker(bar, fraction, type) {
+  var markers = bar.querySelector(".funding-markers");
+  if (!markers) {
+    markers = document.createElement("span");
+    markers.className = "funding-markers";
+    bar.appendChild(markers);
+  }
   var marker = document.createElement("span");
   marker.className = "funding-marker";
   marker.style.left = (100 * fraction) + "%";
-  if (fraction > 0.25 && fraction < 0.75) marker.classList.add("funding-center");
-  if (next) marker.classList.add("funding-next");
-  bar.appendChild(marker);
+  if (type) marker.classList.add(type);
+  markers.appendChild(marker);
 }
 
 function euros(amount) {
   return amount.toLocaleString("en-US") + " €";
 }
 
-// Keep four visible quarters. Split each monthly share into equal steps and
-// round cumulative goals (not individual steps) to whole euros.
+// Use the same whole-euro boundaries for the dividers, fill and text.
 function nextMilestone(bar, amount, target) {
   var maxStep = 10;
-  var steps = 12 * Math.ceil(target / 12 / maxStep);
+  var perMonth = Math.ceil(target / 12 / maxStep);
+  var steps = Math.min(target, 12 * perMonth);
   var step = Math.ceil((amount + 0.5) * steps / target);
-  var goal = Math.min(target, Math.round(target * step / steps));
-  // Draw the goal last so a nearby quarter never hides it on narrow bars.
-  for (var q = 0.25; q < 1; q += 0.25) {
-    if (q !== step / steps) fundingMarker(bar, q);
+  function boundary(i) {
+    return Math.round(target * i / steps);
   }
-  fundingMarker(bar, goal / target, true);
-  if (goal === target) return euros(target - amount) + " to cover the year";
+  var goal = boundary(step);
+  var previous = boundary(step - 1);
+  if (previous) bar.style.setProperty("--reached", 100 * previous / amount + "%");
+
+  // Always keep both ends of the active step, even on dense annual budgets.
+  var stride = perMonth > 3 ? perMonth : 1;
+  if (stride > 1) bar.classList.add("funding-dense");
+  for (var i = stride; i < steps; i += stride) {
+    if (i === step || i === step - 1) continue;
+    fundingMarker(bar, boundary(i) / target, i % perMonth ? "funding-minor" : "");
+  }
+  if (previous) fundingMarker(bar, previous / target);
+  fundingMarker(bar, goal / target, "funding-next");
   if (amount === 0) return euros(goal) + " to the first goal";
-  return euros(goal - amount) + " to reach " + euros(goal);
+  var reached = previous === amount ? "✓ " + euros(amount) + " raised · " : "";
+  return reached + euros(goal - amount) + (goal === target ? " to cover the year" : " to reach " + euros(goal));
 }
 
 function fundingText(bar, summary, detail) {
@@ -157,6 +172,8 @@ function fundingText(bar, summary, detail) {
   label.className = "funding-status";
   label.textContent = summary;
   bar.appendChild(label);
+  // Leave room between the ticks for both the summary and hover text.
+  bar.style.setProperty("--label-gap", 0.45 * Math.max(summary.length, (detail || "").length) + "ch");
   if (!detail) return;
 
   // Make the entire bar a touch target and expose both values to screen readers.
@@ -191,7 +208,7 @@ function renderFunding(id, direct, target, shared) {
   var done = amount >= target;
   var percent = done ? 100 : 100 * amount / target;
   bar.className += " ui-progressbar ui-widget ui-widget-content ui-corner-all";
-  fundingFill(bar, done ? 100 : 100 * direct / target, done);
+  var fill = fundingFill(bar, percent, done);
 
   // The homepage has just one compact, linked total.
   if (!bar.closest(".funding-table")) {
@@ -223,15 +240,14 @@ function renderFunding(id, direct, target, shared) {
     fundingText(bar, sponsor ? "Sponsored by " + sponsor : "Fully funded");
     return;
   }
-  if (shared) {
-    fundingFill(bar, 100 * shared / target, false).classList.add("funding-shared");
-  }
+  // Keep the share from general donations lighter than direct donations.
+  if (amount > direct) fill.style.setProperty("--direct", 100 * direct / amount + "%");
 
   var summary;
   if (id === "old" && totalPaid >= sumCost) {
     // Only show a reachable next step once donations flow to past costs.
     var goal = Math.min(target, (Math.floor(amount / 10) + 1) * 10);
-    fundingMarker(bar, goal / target, true);
+    fundingMarker(bar, goal / target, "funding-next");
     summary = euros(goal - amount) + (goal === target ? " to cover past costs" : " to reach " + euros(goal));
   } else if (entry !== undefined) {
     summary = nextMilestone(bar, amount, target);
