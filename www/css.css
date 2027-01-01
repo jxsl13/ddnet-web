@@ -736,6 +736,33 @@ body:not(#phpbb) .time {
   width: 80%;
 }
 
+.funding-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(var(--fg) 18%, transparent 18% 82%, var(--fg) 82%);
+  opacity: 0.5;
+}
+
+.funding-covered {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--fg);
+  opacity: 0.85;
+}
+
+.funding-table .progress-label {
+  z-index: 1;
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .funding-minor {
+    display: none;
+  }
+}
+
 .funding-marker {
   position: absolute;
   top: 0;
