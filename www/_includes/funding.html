@@ -223,6 +223,7 @@ function markFunding(id, fraction, goal) {
   var marker = document.createElement("span");
   marker.className = "funding-marker";
   marker.style.left = (100 * fraction) + "%";
+  if (fraction > 0.25 && fraction < 0.75) marker.classList.add("funding-center");
   bar.appendChild(marker);
   if (!goal) return;
 
@@ -231,11 +232,11 @@ function markFunding(id, fraction, goal) {
   var button = document.createElement("button");
   button.type = "button";
   button.className = "funding-gap";
-  button.style.setProperty("--goal", marker.style.left);
   var gap = (goal - paid[id]) + " €";
-  var detail = (paid[id] ? gap + " to reach " : "Next goal: ") + goal + " €";
-  var summary = gap + (fraction === 1 ? " to finish" : " to next goal");
-  button.setAttribute("aria-label", bar.closest("tr").cells[0].firstChild.textContent + ": " + detail);
+  var summary = !paid[id] ? "Next goal: " + goal + " €" : gap + " to reach " + goal + " €";
+  var detail = (cost[id] - paid[id]) + " € left in total";
+  var name = bar.closest("tr").cells[0].firstChild.textContent;
+  button.setAttribute("aria-label", name + ": " + summary + ", " + detail);
   button.textContent = summary;
   button.onpointerenter = function(event) {
     if (event.pointerType === "mouse") button.textContent = detail;
@@ -243,12 +244,18 @@ function markFunding(id, fraction, goal) {
   button.onpointerleave = function(event) {
     if (event.pointerType === "mouse" && !button.matches(":focus-visible")) button.textContent = summary;
   };
-  button.onfocus = button.onclick = function() { button.textContent = detail; };
+  button.onfocus = function() {
+    if (button.matches(":focus-visible")) button.textContent = detail;
+  };
+  button.onclick = function(event) {
+    var toggle = event.pointerType === "touch" || event.detail === 0;
+    button.textContent = toggle && button.textContent === detail ? summary : detail;
+  };
   button.onblur = function() { button.textContent = summary; };
   button.onkeydown = function(event) {
     if (event.key === "Escape") button.textContent = summary;
   };
-  bar.after(button);
+  bar.appendChild(button);
 }
 
 var covered = {total: 0, infra: 0, regions: 0};
