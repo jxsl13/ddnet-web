@@ -121,7 +121,9 @@ function fundingFill(bar, percent, done) {
   return fill;
 }
 
-function fundingMarker(bar, fraction, type) {
+var maxFundingSteps = 12;
+
+function fundingMarker(bar, fraction, next) {
   var markers = bar.querySelector(".funding-markers");
   if (!markers) {
     markers = document.createElement("span");
@@ -131,7 +133,7 @@ function fundingMarker(bar, fraction, type) {
   var marker = document.createElement("span");
   marker.className = "funding-marker";
   marker.style.left = (100 * fraction) + "%";
-  if (type) marker.classList.add(type);
+  if (next) marker.classList.add("funding-next");
   markers.appendChild(marker);
 }
 
@@ -141,9 +143,7 @@ function euros(amount) {
 
 // Use the same whole-euro boundaries for the dividers, fill and text.
 function nextMilestone(bar, amount, target) {
-  var maxStep = 10;
-  var perMonth = Math.ceil(target / 12 / maxStep);
-  var steps = Math.min(target, 12 * perMonth);
+  var steps = Math.min(maxFundingSteps, target);
   var step = Math.ceil((amount + 0.5) * steps / target);
   function boundary(i) {
     return Math.round(target * i / steps);
@@ -152,27 +152,22 @@ function nextMilestone(bar, amount, target) {
   var previous = boundary(step - 1);
   if (previous) bar.style.setProperty("--reached", 100 * previous / amount + "%");
 
-  // Always keep both ends of the active step, even on dense annual budgets.
-  var stride = perMonth > 3 ? perMonth : 1;
-  if (stride > 1) bar.classList.add("funding-dense");
-  for (var i = stride; i < steps; i += stride) {
-    if (i === step || i === step - 1) continue;
-    fundingMarker(bar, boundary(i) / target, i % perMonth ? "funding-minor" : "");
+  for (var i = 1; i < steps; i++) {
+    if (i !== step) fundingMarker(bar, boundary(i) / target);
   }
-  if (previous) fundingMarker(bar, previous / target);
-  fundingMarker(bar, goal / target, "funding-next");
+  fundingMarker(bar, goal / target, true);
   if (amount === 0) return euros(goal) + " to the first goal";
   var reached = previous === amount ? "✓ " + euros(amount) + " raised · " : "";
-  return reached + euros(goal - amount) + (goal === target ? " to cover the year" : " to reach " + euros(goal));
+  if (goal === target) return reached + euros(goal - amount) + (reached ? " left" : " to cover the year");
+  return reached + euros(goal - amount) + " to reach " + euros(goal);
 }
 
 function fundingText(bar, summary, detail) {
   var label = document.createElement(detail ? "button" : "span");
   label.className = "funding-status";
-  label.textContent = summary;
+  var text = label.appendChild(document.createElement("span"));
+  text.textContent = summary;
   bar.appendChild(label);
-  // Leave room between the ticks for both the summary and hover text.
-  bar.style.setProperty("--label-gap", 0.45 * Math.max(summary.length, (detail || "").length) + "ch");
   if (!detail) return;
 
   // Make the entire bar a touch target and expose both values to screen readers.
@@ -180,21 +175,21 @@ function fundingText(bar, summary, detail) {
   var name = bar.closest("tr").cells[0].firstChild.textContent;
   label.setAttribute("aria-label", name + ", " + summary + ", " + detail);
   label.onpointerenter = function(event) {
-    if (event.pointerType === "mouse") label.textContent = detail;
+    if (event.pointerType === "mouse") text.textContent = detail;
   };
   label.onpointerleave = function(event) {
-    if (event.pointerType === "mouse" && !label.matches(":focus-visible")) label.textContent = summary;
+    if (event.pointerType === "mouse" && !label.matches(":focus-visible")) text.textContent = summary;
   };
   label.onfocus = function() {
-    if (label.matches(":focus-visible")) label.textContent = detail;
+    if (label.matches(":focus-visible")) text.textContent = detail;
   };
   label.onclick = function(event) {
     var toggle = event.pointerType === "touch" || event.detail === 0;
-    label.textContent = toggle && label.textContent === detail ? summary : detail;
+    text.textContent = toggle && text.textContent === detail ? summary : detail;
   };
-  label.onblur = function() { label.textContent = summary; };
+  label.onblur = function() { text.textContent = summary; };
   label.onkeydown = function(event) {
-    if (event.key === "Escape") label.textContent = summary;
+    if (event.key === "Escape") text.textContent = summary;
   };
 }
 
@@ -238,7 +233,7 @@ function renderFunding(id, direct, target, shared) {
   if (id === "old" && totalPaid >= sumCost) {
     // Only show a reachable next step once donations flow to past costs.
     var goal = Math.min(target, (Math.floor(amount / 10) + 1) * 10);
-    fundingMarker(bar, goal / target, "funding-next");
+    fundingMarker(bar, goal / target, true);
     summary = euros(goal - amount) + (goal === target ? " to cover past costs" : " to reach " + euros(goal));
   } else if (entry !== undefined) {
     summary = nextMilestone(bar, amount, target);
@@ -259,12 +254,11 @@ if (document.querySelector(".funding-table")) {
   // Distribute general regional donations in proportion to each outstanding cost.
   var unpaid = regionsCost - sumRegionsDirect;
   var share = unpaid > 0 ? (regionsPaid - sumRegionsDirect) / unpaid : 0;
-  var covered = {total: 0, infra: 0, regions: 0};
+  var covered = {total: [], infra: [], regions: []};
   function markCovered(group, cost, paid, budget) {
-    covered[group] += cost;
-    if (paid < budget) {
-      fundingMarker(document.getElementById("funding-" + group), covered[group] / budget);
-    }
+    if (paid >= budget) return;
+    var edges = covered[group];
+    edges.push((edges[edges.length - 1] || 0) + cost / budget);
   }
 
   Object.keys(cost).forEach(function(server, index) {
@@ -277,6 +271,26 @@ if (document.querySelector(".funding-table")) {
     markCovered("total", cost[server], totalPaid, sumCost);
     if (infra) markCovered("infra", cost[server], infraPaid, infraCost);
     else markCovered("regions", cost[server], regionsPaid, regionsCost);
+  });
+
+  // Sample actual cost boundaries, always including the last completed component.
+  Object.keys(covered).forEach(function(group) {
+    var edges = covered[group];
+    var count = Math.min(edges.length, maxFundingSteps - 1);
+    var bar = document.getElementById("funding-" + group);
+    for (var i = 1; i <= count; i++) {
+      fundingMarker(bar, edges[Math.ceil(i * edges.length / count) - 1]);
+    }
+  });
+
+  // Only mask dividers behind the currently visible text, including on hover or tap.
+  var labelSizes = new ResizeObserver(function(entries) {
+    entries.forEach(function(entry) {
+      entry.target.closest(".progressbar").style.setProperty("--label-gap", entry.contentRect.width / 2 + "px");
+    });
+  });
+  document.querySelectorAll(".funding-status span").forEach(function(text) {
+    labelSizes.observe(text);
   });
 }
 </script>

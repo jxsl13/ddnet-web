@@ -809,32 +809,10 @@ body:not(#phpbb) .time {
   width: 1px;
 }
 
-.funding-minor {
-  width: 1px;
-  inset-block: auto 0;
-  height: 6px;
-  background: currentColor;
-  opacity: 0.25;
-}
-
 .funding-next {
   background: var(--link);
   border-radius: 2px;
   box-shadow: 0 0 0 1px var(--bg-block);
-}
-
-.funding-dense .funding-marker {
-  width: 1px;
-}
-
-.funding-dense .funding-next {
-  width: 2px;
-  box-shadow: none;
-}
-
-.funding-markers,
-.funding-status {
-  font: bold min(15px, 4.2vw) sans-serif;
 }
 
 .funding-status {
@@ -847,6 +825,7 @@ body:not(#phpbb) .time {
   background: transparent;
   border: 0;
   color: inherit;
+  font: bold min(15px, 4.2vw) sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: center;
   line-height: 1.15;
