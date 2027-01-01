@@ -738,12 +738,29 @@ body:not(#phpbb) .time {
 
 .funding-marker {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: linear-gradient(currentColor 20%, transparent 20% 80%, currentColor 80%);
+  inset-block: 0;
+  width: 3px;
+  transform: translateX(-50%);
+  background: var(--bg-block);
+  box-shadow: 0 0 0 1px var(--darken);
   pointer-events: none;
+}
+
+.funding-next {
+  width: 10px;
+  background: var(--funding-bar-border);
+  clip-path: polygon(0 0, 100% 0, 60% 16%, 60% 84%, 100% 100%, 0 100%, 40% 84%, 40% 16%);
+}
+
+/* Keep the amount legible when a milestone passes behind it. */
+.funding-marker-center {
+  mask-image: linear-gradient(black 16%, transparent 32% 68%, black 84%);
+}
+
+@media (max-width: 360px) {
+  .funding-table #funding-total .progress-label {
+    font-size: 4.4vw;
+  }
 }
 
 .progressbar {

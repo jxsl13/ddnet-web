@@ -212,13 +212,14 @@ elements.forEach(function(element, index, array) {
 });
 
 // Show completed costs first in the overview and the next small goal per server.
-function markFunding(id, fraction, minor) {
+function markFunding(id, fraction, nextGoal) {
   var bar = document.querySelector(".funding-table #funding-" + id);
   if (!bar || fraction >= 1 || bar.querySelector(".funding-done")) return;
   var marker = document.createElement("span");
   marker.className = "funding-marker";
   marker.style.left = (100 * fraction) + "%";
-  if (minor) marker.style.opacity = "0.35";
+  if (nextGoal) marker.classList.add("funding-next");
+  if (fraction > 0.3 && fraction < 0.7) marker.classList.add("funding-marker-center");
   bar.appendChild(marker);
 }
 
@@ -237,9 +238,9 @@ Object.keys(cost).forEach(function(server, index) {
   // Divide each quarter into equal steps of roughly 10 euros.
   var steps = 4 * Math.max(1, Math.round(cost[server] / 40));
   var next = (Math.floor(paid[server] * steps / cost[server]) + 1) / steps;
-  markFunding(server, next);
+  markFunding(server, next, true);
   for (var q = 0.25; q < 1; q += 0.25) {
-    if (q != next) markFunding(server, q, true);
+    if (q != next) markFunding(server, q);
   }
 });
 </script>
