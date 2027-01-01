@@ -722,9 +722,15 @@ body:not(#phpbb) .time {
   width: 100%;
 }
 
+.funding-intro,
+.funding-table {
+  text-align: left;
+}
+
 .funding-table {
   width: 100%;
   margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .funding-table td {
@@ -733,7 +739,7 @@ body:not(#phpbb) .time {
 }
 
 .funding-table .funding-bar {
-  padding: 5px 0 14px;
+  padding: 4px 0 12px;
 }
 
 .funding-table td:first-child {
@@ -744,7 +750,11 @@ body:not(#phpbb) .time {
 }
 
 .funding-table h3 {
-  padding-bottom: 0.6em;
+  margin: 0.6em 0;
+}
+
+.funding-table td[colspan] {
+  margin: 0.8em 0;
 }
 
 .funding-table .progress-label {
@@ -753,19 +763,29 @@ body:not(#phpbb) .time {
   width: auto;
   height: auto;
   font-size: 0.94em;
-  font-variant-numeric: tabular-nums;
   text-shadow: none;
 }
 
 .funding-table .progressbar {
-  height: 14px;
+  height: 36px;
+  margin: 0;
   border: 0;
   box-shadow: inset 0 0 0 1px var(--darken);
 }
 
 .funding-table .progressbar .ui-progressbar-value {
+  float: left;
   margin: 0;
   border: 0;
+  background: color-mix(in srgb, var(--funding-bar) 65%, var(--funding-trough));
+}
+
+.funding-table .funding-shared {
+  opacity: 0.3;
+}
+
+.funding-table .progressbar .funding-done {
+  background: color-mix(in srgb, var(--funding-done) 26%, var(--bg-block));
 }
 
 .funding-marker {
@@ -774,6 +794,7 @@ body:not(#phpbb) .time {
   width: 3px;
   transform: translateX(-50%);
   background: var(--bg-block);
+  pointer-events: none;
 }
 
 /* Completed costs can be only a few pixels apart in the overview. */
@@ -787,28 +808,36 @@ body:not(#phpbb) .time {
   box-shadow: 0 0 0 1px var(--bg-block);
 }
 
-.funding-table .progressbar:has(.funding-gap) {
-  height: 36px;
-}
-
-/* Leave room for the text where a divider crosses the middle of the bar. */
 .funding-center {
   mask-image: linear-gradient(black 16%, transparent 24% 76%, black 84%);
 }
 
-.funding-gap {
+.funding-status {
   position: absolute;
   inset: 0;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: 0;
   color: inherit;
-  font: bold 15px sans-serif;
-  text-shadow: 1px 1px 0 var(--funding-label-shadow);
+  font: bold min(15px, 4.2vw) sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.funding-done + .funding-status::before {
+  content: "✓";
+  margin-right: 0.4em;
+}
+
+button.funding-status {
   cursor: pointer;
 }
 
-.funding-gap:focus-visible {
+.funding-status:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
