@@ -154,6 +154,26 @@ elements.forEach(function(element, index, array) {
   });
 });
 
+// Only direct funding counts towards an individual server's next milestone.
+function addFundingGoal(bar, amount, target) {
+  var goal = Math.min((Math.floor(amount / 5) + 1) * 5, target);
+  var marker = document.createElement("span");
+  marker.className = "funding-marker";
+  var position = 100 * goal / target;
+  marker.style.left = position + "%";
+  // Keep the flag clear of the amount and point it inward at the right edge.
+  if (position > 22 && position < 78) marker.className += " funding-marker-center";
+  if (position >= 78) marker.className += " funding-marker-end";
+  marker.setAttribute("aria-hidden", "true");
+  bar.appendChild(marker);
+
+  var label = document.createElement("span");
+  label.className = "funding-goal";
+  if (position >= 78) label.className += " funding-goal-start";
+  label.textContent = "Next: " + goal + " €";
+  bar.appendChild(label);
+}
+
 var i = 0;
 for (var server in data) {
   if (data.hasOwnProperty(server)) {
@@ -176,14 +196,17 @@ for (var server in data) {
     elements = document.querySelectorAll("#funding-" + server);
     elements.forEach(function(element, index, array) {
       element.className += " ui-progressbar ui-widget ui-widget-content ui-corner-all";
-      element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + (value).toFixed(0) + '%;"></div>');
+      element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + value.toFixed(2) + '%;"></div>');
       if (i > infraNum && paid[server] < cost[server]) {
           element.lastElementChild.style.float = "left";
           element.lastElementChild.style.border = "0px";
           value = 100 * (((regionsPaid - sumRegionsDirect) / (regionsCost - sumRegionsDirect)) * ((cost[server] - paid[server]) / cost[server]));
-          element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + (value).toFixed(0) + '%;"></div>');
+          element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + value.toFixed(2) + '%;"></div>');
           element.lastElementChild.style.opacity = "30%";
           element.lastElementChild.style.float = "left";
+      }
+      if (!done) {
+        addFundingGoal(element, paid[server], cost[server]);
       }
     });
     elements = document.querySelectorAll("#funding-" + server + " .progress-label");
