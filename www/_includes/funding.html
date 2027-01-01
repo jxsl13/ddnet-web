@@ -37,7 +37,6 @@ var donated = 0;
 var yearStr = "2027";
 var costOld = 1540 + /*2018:*/ 917 + /*2019:*/ 1327 + /*2020:*/ 1118 + /*2021:*/ 2612 + /*2022:*/ 3253 + /*2023:*/ 3308 + /*2024:*/ 4973 + /*2025:*/ 4803 + /*2026:*/ 3810;
 var donatedOld = 18187 + /*2025:*/ 4803 + /*2026:*/ 2857;
-var yearStrOld = "2013–2026";
 
 var num = 0
 var sumCost = 0;
@@ -217,15 +216,7 @@ function renderFunding(id, direct, target, shared) {
   }
 
   var title = bar.closest("tr").cells[0];
-  if (id === "total") title.querySelector("strong").textContent = "Total " + yearStr;
-  if (id === "old") {
-    title.querySelector("strong").textContent += " · " + yearStrOld;
-    var note = document.getElementById("past-funding-note");
-    note.hidden = done;
-    note.querySelector("span").textContent = totalPaid < sumCost
-      ? "Donations cover " + yearStr + " first."
-      : yearStr + " is fully funded.";
-  }
+  if (id === "old") document.getElementById("past-funding-note").hidden = done;
   var entry = data[id];
   var sponsor = isArray(entry) ? entry[2] : null;
   if (typeof entry === "string") sponsor = entry;
