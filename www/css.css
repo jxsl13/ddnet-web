@@ -736,92 +736,14 @@ body:not(#phpbb) .time {
   width: 80%;
 }
 
-.funding-divider {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: linear-gradient(var(--fg) 18%, transparent 18% 82%, var(--fg) 82%);
-  opacity: 0.5;
-}
-
-.funding-covered {
-  width: 2px;
-  margin-left: -1px;
-  background: var(--fg);
-  opacity: 0.85;
-}
-
-.funding-table .progress-label {
-  z-index: 1;
-  pointer-events: none;
-}
-
-@media (max-width: 800px) {
-  .funding-minor {
-    display: none;
-  }
-}
-
 .funding-marker {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 2px;
-  margin-left: -2px;
-  background: var(--link);
-}
-
-.funding-marker::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 2px;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  border-left: 10px solid var(--link);
-}
-
-.funding-marker-end {
-  transform: scaleX(-1);
-}
-
-.funding-marker-center {
-  height: 6px;
-}
-
-.funding-marker-center::before {
-  top: 0;
-  border-top-width: 3px;
-  border-bottom-width: 3px;
-}
-
-.funding-goal {
-  position: absolute;
-  right: 0.6em;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 0.8em;
-  font-weight: bold;
-  color: var(--link);
-}
-
-.funding-goal-start {
-  right: auto;
-  left: 0.6em;
-  color: var(--fg);
-  text-shadow: 1px 1px 0 var(--funding-label-shadow);
-}
-
-@media (max-width: 480px) {
-  .funding-table .progressbar {
-    font-size: min(1em, 4.65vw);
-  }
-  .funding-table .progress-label {
-    top: 50%;
-    transform: translateY(-50%);
-    height: auto;
-  }
+  margin-left: -1px;
+  background: linear-gradient(currentColor 20%, transparent 20% 80%, currentColor 80%);
+  pointer-events: none;
 }
 
 .progressbar {

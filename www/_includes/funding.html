@@ -136,53 +136,6 @@ function metaText(id) {
       return "FIXME";
   }
 }
-function fundingDivider(bar, percent, title, style) {
-  var tick = document.createElement("span");
-  tick.className = "funding-divider " + style;
-  tick.style.left = percent + "%";
-  tick.title = title;
-  tick.setAttribute("aria-hidden", "true");
-  bar.appendChild(tick);
-}
-
-// Put fully funded items first so their combined cost is a visible boundary.
-// Keep the original order within both groups. Sponsors without a price have no width.
-function showCostBreakdown(bar) {
-  var servers = Object.keys(cost).filter(function(server, index) {
-    if (bar.id == "funding-infra" && index >= infraNum) return false;
-    if (bar.id == "funding-regions" && index < infraNum) return false;
-    return cost[server] > 0;
-  });
-  var full = servers.filter(function(server) { return paid[server] >= cost[server]; });
-  var open = servers.filter(function(server) { return paid[server] < cost[server]; });
-  var total = servers.reduce(function(sum, server) { return sum + cost[server]; }, 0);
-  function serverName(server) {
-    var bar = document.getElementById("funding-" + server);
-    return bar ? bar.closest("tr").cells[0].textContent : server;
-  }
-  var summary = document.getElementById("funding-covered-summary");
-  if (bar.id == "funding-total" && summary && full.length) {
-    var names = full.map(function(server) { return serverName(server) + " (" + cost[server] + " €)"; });
-    summary.textContent = "Fully funded: " + (names.length <= 3 ? names.join(" + ") :
-      names.length + " servers and services") + " = " +
-      full.reduce(function(sum, server) { return sum + cost[server]; }, 0) + " €.";
-  }
-  var sum = 0;
-  var lastMajor = 0;
-  full.concat(open).forEach(function(server, index) {
-    sum += cost[server];
-    if (sum >= total) return;
-    var percent = 100 * sum / total;
-    var boundary = index + 1 == full.length;
-    var major = boundary || (index < full.length && full.length <= 3) ||
-      (percent - lastMajor >= 25 && percent <= 90);
-    if (major) lastMajor = percent;
-    var name = serverName(server);
-    fundingDivider(bar, percent, name + " (" + cost[server] + " €) · " + sum + " €",
-      boundary ? "funding-covered" : major ? "" : "funding-minor");
-  });
-}
-
 var elements = [];
 elements = document.querySelectorAll("#funding-total, #funding-infra, #funding-regions");
 elements.forEach(function(element, index, array) {
@@ -192,8 +145,6 @@ elements.forEach(function(element, index, array) {
   element.className += " ui-progressbar ui-widget ui-widget-content ui-corner-all";
   element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + value.toFixed(2) + '%;"></div>');
 
-  if (element.closest(".funding-table")) showCostBreakdown(element);
-
   elements = element.querySelectorAll(".progress-label");
   elements.forEach(function(element, index, array) {
     if (element.textContent !== undefined)
@@ -202,34 +153,6 @@ elements.forEach(function(element, index, array) {
       element.innerText = text;
   });
 });
-
-// Only direct funding counts towards an individual server's next milestone.
-function addFundingGoal(bar, amount, target) {
-  var goal = Math.min((Math.floor(amount / 5) + 1) * 5, target);
-  // Add at most four round-number divisions to larger budgets.
-  var step = 25;
-  while (target > step * 5) step *= 2;
-  for (var mark = step; target >= 100 && mark < target; mark += step) {
-    if (Math.abs(mark - goal) > target * 0.04) {
-      fundingDivider(bar, 100 * mark / target, mark + " €", "");
-    }
-  }
-  var marker = document.createElement("span");
-  marker.className = "funding-marker";
-  var position = 100 * goal / target;
-  marker.style.left = position + "%";
-  // Keep the flag clear of the amount and point it inward at the right edge.
-  if (position > 22 && position < 78) marker.className += " funding-marker-center";
-  if (position >= 78) marker.className += " funding-marker-end";
-  marker.setAttribute("aria-hidden", "true");
-  bar.appendChild(marker);
-
-  var label = document.createElement("span");
-  label.className = "funding-goal";
-  if (position >= 78) label.className += " funding-goal-start";
-  label.textContent = "Next: " + goal + " €";
-  bar.appendChild(label);
-}
 
 var i = 0;
 for (var server in data) {
@@ -253,17 +176,14 @@ for (var server in data) {
     elements = document.querySelectorAll("#funding-" + server);
     elements.forEach(function(element, index, array) {
       element.className += " ui-progressbar ui-widget ui-widget-content ui-corner-all";
-      element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + value.toFixed(2) + '%;"></div>');
+      element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + (value).toFixed(0) + '%;"></div>');
       if (i > infraNum && paid[server] < cost[server]) {
           element.lastElementChild.style.float = "left";
           element.lastElementChild.style.border = "0px";
           value = 100 * (((regionsPaid - sumRegionsDirect) / (regionsCost - sumRegionsDirect)) * ((cost[server] - paid[server]) / cost[server]));
-          element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + value.toFixed(2) + '%;"></div>');
+          element.insertAdjacentHTML("beforeend", '<div class="ui-progressbar-value ui-widget-header ui-corner-left' + (value==100 ? " ui-corner-right" : "") + done + '" style="width: ' + (value).toFixed(0) + '%;"></div>');
           element.lastElementChild.style.opacity = "30%";
           element.lastElementChild.style.float = "left";
-      }
-      if (!done) {
-        addFundingGoal(element, paid[server], cost[server]);
       }
     });
     elements = document.querySelectorAll("#funding-" + server + " .progress-label");
@@ -289,5 +209,37 @@ elements.forEach(function(element, index, array) {
     element.textContent = donatedOld.toFixed() + " € / " + costOld + " € cost " + yearStrOld;
   else
     element.innerText = donatedOld.toFixed() + " € / " + costOld + " € cost " + yearStrOld;
+});
+
+// Show completed costs first in the overview and the next small goal per server.
+function markFunding(id, fraction, minor) {
+  var bar = document.querySelector(".funding-table #funding-" + id);
+  if (!bar || fraction >= 1 || bar.querySelector(".funding-done")) return;
+  var marker = document.createElement("span");
+  marker.className = "funding-marker";
+  marker.style.left = (100 * fraction) + "%";
+  if (minor) marker.style.opacity = "0.35";
+  bar.appendChild(marker);
+}
+
+var covered = {total: 0, infra: 0, regions: 0};
+Object.keys(cost).forEach(function(server, index) {
+  if (!cost[server]) return;
+  if (paid[server] >= cost[server]) {
+    var group = index < infraNum ? "infra" : "regions";
+    covered.total += cost[server];
+    covered[group] += cost[server];
+    markFunding("total", covered.total / sumCost);
+    markFunding(group, covered[group] / (index < infraNum ? infraCost : regionsCost));
+    return;
+  }
+
+  // Divide each quarter into equal steps of roughly 10 euros.
+  var steps = 4 * Math.max(1, Math.round(cost[server] / 40));
+  var next = (Math.floor(paid[server] * steps / cost[server]) + 1) / steps;
+  markFunding(server, next);
+  for (var q = 0.25; q < 1; q += 0.25) {
+    if (q != next) markFunding(server, q, true);
+  }
 });
 </script>
