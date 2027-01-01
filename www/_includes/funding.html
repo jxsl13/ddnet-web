@@ -217,14 +217,38 @@ document.querySelectorAll(".funding-table .progress-label").forEach(function(lab
 });
 
 // Show completed costs first in the overview and the next small goal per server.
-function markFunding(id, fraction, nextGoal) {
+function markFunding(id, fraction, goal) {
   var bar = document.querySelector(".funding-table #funding-" + id);
-  if (!bar || fraction >= 1 || bar.querySelector(".funding-done")) return;
+  if (!bar || (fraction >= 1 && !goal) || bar.querySelector(".funding-done")) return;
   var marker = document.createElement("span");
   marker.className = "funding-marker";
   marker.style.left = (100 * fraction) + "%";
-  if (nextGoal) marker.classList.add("funding-next");
   bar.appendChild(marker);
+  if (!goal) return;
+
+  // Make the whole track a touch target. Keep the gap visible without interaction.
+  marker.classList.add("funding-next");
+  var button = document.createElement("button");
+  button.type = "button";
+  button.className = "funding-gap";
+  button.style.setProperty("--goal", marker.style.left);
+  var gap = (goal - paid[id]) + " €";
+  var detail = (paid[id] ? gap + " to reach " : "Next goal: ") + goal + " €";
+  var summary = gap + (fraction === 1 ? " to finish" : " to next goal");
+  button.setAttribute("aria-label", bar.closest("tr").cells[0].firstChild.textContent + ": " + detail);
+  button.textContent = summary;
+  button.onpointerenter = function(event) {
+    if (event.pointerType === "mouse") button.textContent = detail;
+  };
+  button.onpointerleave = function(event) {
+    if (event.pointerType === "mouse" && !button.matches(":focus-visible")) button.textContent = summary;
+  };
+  button.onfocus = button.onclick = function() { button.textContent = detail; };
+  button.onblur = function() { button.textContent = summary; };
+  button.onkeydown = function(event) {
+    if (event.key === "Escape") button.textContent = summary;
+  };
+  bar.after(button);
 }
 
 var covered = {total: 0, infra: 0, regions: 0};
@@ -241,10 +265,12 @@ Object.keys(cost).forEach(function(server, index) {
 
   // Divide each quarter into equal steps of roughly 10 euros.
   var steps = 4 * Math.max(1, Math.round(cost[server] / 40));
-  var next = (Math.floor(paid[server] * steps / cost[server]) + 1) / steps;
-  markFunding(server, next, true);
+  // Match the whole euros used throughout the funding table.
+  var step = Math.ceil((paid[server] + 0.5) * steps / cost[server]);
+  var goal = Math.min(cost[server], Math.round(cost[server] * step / steps));
+  markFunding(server, goal / cost[server], goal);
   for (var q = 0.25; q < 1; q += 0.25) {
-    if (q != next) markFunding(server, q);
+    if (q !== step / steps) markFunding(server, q);
   }
 });
 </script>
